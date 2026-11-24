@@ -16,3 +16,13 @@ Added millimeters of water (mmH2O) to the Pressure category
 Corrected mmH2O to use the standard 4°C water density; water/mercury units now show their reference temperature
 Improved number formatting so values fit as plain numbers more often before switching to scientific notation
 The app now reopens to whichever unit category you were last using instead of always starting on Length
+
+
+[2.7.0]
+Added Specific Gravity to the Density units
+New look to match Quick Project Estimator: fixed blue-and-grey light and dark themes, boxier corners and subtle shadows throughout
+Category selector is now a compact blue bar with a larger arrow, and its dropdown opens flush beneath it with a shadow and highlights the selected category
+Unit cards are more compact
+Unit show/hide toggles in Settings are now box-shaped to match the new theme
+Settings: new Primary color picker with 16 presets and a custom RGB picker; the choice is remembered
+Settings: new Buy Me a Soda button, and "Request feature / report issue" is now a shorter Feedback button beside it
