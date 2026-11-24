@@ -38,6 +38,11 @@ class SettingsRepository(private val prefs: SharedPreferences) {
         )
         set(value) = prefs.edit { putString(KEY_THEME, value.name) }
 
+    /** User-chosen primary theme colour as opaque ARGB; defaults to the brand blue. */
+    var primaryColorArgb: Int
+        get() = prefs.getInt(KEY_PRIMARY_COLOR, DEFAULT_PRIMARY_COLOR)
+        set(value) = prefs.edit { putInt(KEY_PRIMARY_COLOR, value) }
+
     var lastCategory: Category
         get() = Category.valueOf(
             prefs.getString(KEY_LAST_CATEGORY, Category.LENGTH.name) ?: Category.LENGTH.name
@@ -108,6 +113,8 @@ class SettingsRepository(private val prefs: SharedPreferences) {
 
     companion object {
         private const val KEY_THEME = "theme_mode"
+        private const val KEY_PRIMARY_COLOR = "primary_color"
+        const val DEFAULT_PRIMARY_COLOR = 0xFF3D5A99.toInt()
         private const val KEY_INTRO_SEEN = "intro_seen"
         private const val KEY_LAST_CATEGORY = "last_category"
         const val PREFS_NAME = "quickconvert_settings"

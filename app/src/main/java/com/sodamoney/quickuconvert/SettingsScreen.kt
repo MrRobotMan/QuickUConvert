@@ -2,7 +2,10 @@ package com.sodamoney.quickuconvert
 
 import android.content.Intent
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -22,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -41,10 +43,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -59,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -79,6 +82,8 @@ fun SettingsScreen(
     repo: SettingsRepository,
     initialCategory: Category,
     onThemeChange: (ThemeMode) -> Unit = {},
+    primaryColor: Color,
+    onPrimaryColorChange: (Color) -> Unit,
     onBack: () -> Unit
 ) {
     var themeMode by remember { mutableStateOf(repo.themeMode) }
@@ -96,7 +101,13 @@ fun SettingsScreen(
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
-                }
+                },
+                modifier = Modifier.shadow(4.dp),
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                )
             )
         }
     ) { innerPadding ->
@@ -129,6 +140,11 @@ fun SettingsScreen(
                 )
             }
 
+            PrimaryColorSetting(
+                color = primaryColor,
+                onColorChange = onPrimaryColorChange
+            )
+
             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
 
             SectionLabel("Unit visibility & order")
@@ -159,7 +175,10 @@ fun SettingsScreen(
             )
 
             Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                OutlinedButton(onClick = { resetConfirmCategory = selectedCategory }) {
+                OutlinedButton(
+                    onClick = { resetConfirmCategory = selectedCategory },
+                    shape = RoundedCornerShape(6.dp)
+                ) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
                         contentDescription = null,
@@ -174,22 +193,39 @@ fun SettingsScreen(
 
             SectionLabel("Support")
 
-            // Opens the Google Form in the user's browser via an external
-            // ACTION_VIEW intent; the app itself never touches the network.
-            OutlinedButton(
-                onClick = {
-                    val intent = Intent(Intent.ACTION_VIEW, FEEDBACK_FORM_URL.toUri())
-                    context.startActivity(intent)
-                },
-                modifier = Modifier.padding(horizontal = 16.dp)
+            // Both buttons open an external ACTION_VIEW intent in the user's
+            // browser (Venmo / Google Form); the app itself never touches the
+            // network. Same Venmo link as Quick Project Estimator.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Feedback,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text("Request feature / report issue")
+                OutlinedButton(
+                    onClick = {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, DONATE_URL.toUri()))
+                    },
+                    shape = RoundedCornerShape(6.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("🥤 Buy Me a Soda", maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, FEEDBACK_FORM_URL.toUri()))
+                    },
+                    shape = RoundedCornerShape(6.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Feedback,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("Feedback", maxLines = 1)
+                }
             }
 
             Spacer(Modifier.height(16.dp))
@@ -231,6 +267,8 @@ fun SettingsScreen(
         )
     }
 }
+
+private const val DONATE_URL = "https://venmo.com/SodaMoneyPls"
 
 private const val FEEDBACK_FORM_URL =
     "https://docs.google.com/forms/d/e/1FAIpQLSen7yNw3E_autrxvBm0icjCFQH975TyqmW-kVeje6OW75uPgw/viewform?usp=dialog"
@@ -277,7 +315,7 @@ private fun ThreePositionSwitch(
         modifier = modifier
             .width(trackWidth)
             .height(trackHeight)
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(8.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .draggable(
                 state = draggableState,
@@ -313,8 +351,8 @@ private fun ThreePositionSwitch(
                         y = padPx.roundToInt()
                     )
                 }
-                .shadow(3.dp, CircleShape)
-                .clip(CircleShape)
+                .shadow(3.dp, RoundedCornerShape(6.dp))
+                .clip(RoundedCornerShape(6.dp))
                 .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center
         ) {
@@ -332,6 +370,51 @@ private fun ThreePositionSwitch(
                 modifier = Modifier.size(20.dp)
             )
         }
+    }
+}
+
+// Boxy on/off toggle (small-radius track and thumb) replacing Material's pill
+// Switch, to match the rest of the theme.
+@Composable
+private fun BoxSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val trackWidth = 48.dp
+    val trackHeight = 26.dp
+    val thumbSize = 20.dp
+    val pad = 3.dp
+    val thumbX by animateDpAsState(
+        targetValue = if (checked) trackWidth - thumbSize - pad else pad,
+        label = "boxSwitchThumb"
+    )
+    val trackColor =
+        if (checked) MaterialTheme.colorScheme.secondaryContainer
+        else MaterialTheme.colorScheme.surfaceVariant
+    val thumbColor =
+        if (checked) MaterialTheme.colorScheme.onSecondaryContainer
+        else MaterialTheme.colorScheme.outline
+
+    Box(
+        modifier = modifier
+            .size(width = trackWidth, height = trackHeight)
+            .shadow(2.dp, RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(6.dp))
+            .background(trackColor)
+            .toggleable(
+                value = checked,
+                role = Role.Switch,
+                onValueChange = onCheckedChange
+            )
+    ) {
+        Box(
+            modifier = Modifier
+                .offset(x = thumbX, y = (trackHeight - thumbSize) / 2)
+                .size(thumbSize)
+                .clip(RoundedCornerShape(4.dp))
+                .background(thumbColor)
+        )
     }
 }
 
@@ -514,7 +597,7 @@ private fun ReorderableUnitList(
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier.weight(1f)
                         )
-                        Switch(
+                        BoxSwitch(
                             checked = unit.visible,
                             onCheckedChange = { onToggle(idx, it) }
                         )

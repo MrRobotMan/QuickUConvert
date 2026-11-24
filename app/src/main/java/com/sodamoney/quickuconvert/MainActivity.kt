@@ -8,6 +8,18 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.clickable
+import kotlin.math.roundToInt
+import androidx.compose.ui.window.PopupProperties
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -17,11 +29,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -50,8 +64,6 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -83,6 +95,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
@@ -127,6 +140,7 @@ fun Convert() {
         )
     }
     var themeMode by remember { mutableStateOf(repo.themeMode) }
+    var primaryColor by remember { mutableStateOf(Color(repo.primaryColorArgb)) }
     var settingsOpen by remember { mutableStateOf(false) }
     var showIntro by remember { mutableStateOf(!repo.hasSeenIntro) }
     var category by rememberSaveable { mutableStateOf(repo.lastCategory) }
@@ -143,13 +157,18 @@ fun Convert() {
         settingsOpen = false
     }
 
-    QuickUConvertTheme(themeMode = themeMode) {
+    QuickUConvertTheme(themeMode = themeMode, primaryColor = primaryColor) {
         BackHandler(enabled = settingsOpen, onBack = closeSettings)
         if (settingsOpen) {
             SettingsScreen(
                 repo = repo,
                 initialCategory = category,
                 onThemeChange = { themeMode = it },
+                primaryColor = primaryColor,
+                onPrimaryColorChange = {
+                    primaryColor = it
+                    repo.primaryColorArgb = it.toArgb()
+                },
                 onBack = closeSettings
             )
         } else {
@@ -346,19 +365,19 @@ fun UnitCard(
 
     Card(
         modifier = modifier.shadow(
-            elevation = if (isFocused) 6.dp else 2.dp,
-            shape = RoundedCornerShape(12.dp),
+            elevation = if (isFocused) 6.dp else 3.dp,
+            shape = RoundedCornerShape(6.dp),
             ambientColor = if (isFocused) primaryColor.copy(alpha = 0.5f) else Color.Black,
             spotColor = if (isFocused) primaryColor.copy(alpha = 0.9f) else Color.Black
         ),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(6.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 8.dp, end = 4.dp, top = 10.dp, bottom = 8.dp)
+                .padding(start = 8.dp, end = 4.dp, top = 3.dp, bottom = 3.dp)
                 .onSizeChanged {height = it.height}
             ,
             verticalAlignment = Alignment.CenterVertically,
@@ -464,8 +483,8 @@ fun UnitCard(
                         copied = true
                     },
                     modifier = Modifier
-                        .size(32.dp)
-                        .padding(start = 16.dp)
+                        .size(28.dp)
+                        .padding(start = 12.dp)
                 ) {
                     Icon(
                         imageVector = if (copied) Icons.Default.Check else Icons.Default.ContentCopy,
@@ -491,89 +510,159 @@ fun CategorySelect(
         label = "arrow"
     )
     var anchorWidth by remember { mutableIntStateOf(0) }
-    val density = LocalDensity.current
+    var anchorHeight by remember { mutableIntStateOf(0) }
+    var anchorBottomInWindow by remember { mutableIntStateOf(0) }
+    val windowHeight = LocalWindowInfo.current.containerSize.height
 
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .onSizeChanged { anchorWidth = it.width },
-        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth(),
+        // Square off the bottom corners while open so the menu sits flush
+        // against the bar instead of leaving a notch.
+        shape = if (expanded) RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)
+                else RoundedCornerShape(6.dp),
         color = MaterialTheme.colorScheme.secondaryContainer,
-        tonalElevation = 1.dp
+        tonalElevation = 0.dp,
+        shadowElevation = 4.dp
     ) {
-        Box {
-            Column(
+        Box(
+            modifier = Modifier
+                .onSizeChanged {
+                    anchorWidth = it.width
+                    anchorHeight = it.height
+                }
+                .onGloballyPositioned {
+                    anchorBottomInWindow = (it.positionInWindow().y + it.size.height).roundToInt()
+                }
+        ) {
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { expanded = true }
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Category",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.secondary,
-                    fontWeight = FontWeight.SemiBold
+                    text = cur.format(),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = cur.format(),
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Icon(
-                        imageVector = arrow_drop_down,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.rotate(arrowRotation)
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Default.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier
+                        .size(36.dp)
+                        .rotate(arrowRotation)
+                )
             }
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = RoundedCornerShape(12.dp),
-                offset = DpOffset(x = 4.dp, y = 0.dp),
-                modifier = Modifier.width(with(density) { anchorWidth.toDp() } - 8.dp)
+            if (expanded) {
+                CategoryMenu(
+                    categories = categories,
+                    cur = cur,
+                    anchorWidthPx = anchorWidth,
+                    anchorHeightPx = anchorHeight,
+                    // Space left below the bar (minus a little breathing room) so a
+                    // tall menu scrolls instead of being pushed up over the header.
+                    maxHeightPx = windowHeight - anchorBottomInWindow,
+                    onChange = onChange,
+                    onDismiss = { expanded = false }
+                )
+            }
+        }
+    }
+}
+
+// Hand-rolled instead of Material's DropdownMenu: that menu is placed by the
+// platform (it slides up over the header when it doesn't fit) and its popup
+// window clips the surface shadow. Here the popup is pinned to the bottom edge
+// of the bar at exactly the bar's width, and carries transparent padding so the
+// shadow has room to draw.
+@Composable
+private fun CategoryMenu(
+    categories: EnumEntries<Category>,
+    cur: Category,
+    anchorWidthPx: Int,
+    anchorHeightPx: Int,
+    maxHeightPx: Int,
+    onChange: (Category) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val density = LocalDensity.current
+    val shadowRoom = 16.dp
+    val shadowRoomPx = with(density) { shadowRoom.roundToPx() }
+    val maxMenuHeight = with(density) { (maxHeightPx - shadowRoomPx * 2).toDp() }
+
+    Popup(
+        alignment = Alignment.TopStart,
+        offset = IntOffset(-shadowRoomPx, anchorHeightPx - shadowRoomPx),
+        onDismissRequest = onDismiss,
+        properties = PopupProperties(focusable = true)
+    ) {
+        Box(modifier = Modifier.padding(shadowRoom)) {
+            // One step lighter than the unit cards, with a hairline border and
+            // a deep shadow, like the Estimator's .qpe-select-menu.
+            Surface(
+                modifier = Modifier.width(with(density) { anchorWidthPx.toDp() }),
+                shape = RoundedCornerShape(bottomStart = 6.dp, bottomEnd = 6.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                tonalElevation = 0.dp,
+                shadowElevation = 12.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
-                categories.chunked(2).forEach { pair ->
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        pair.forEach { cat ->
-                            val isSelected = cat == cur
-                            DropdownMenuItem(
-                                modifier = Modifier.weight(1f),
-                                text = {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = maxMenuHeight)
+                        .verticalScroll(rememberScrollState())
+                        .padding(2.dp)
+                ) {
+                    categories.chunked(2).forEach { pair ->
+                        Row(modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min)
+                        ) {
+                            pair.forEach { cat ->
+                                val isSelected = cat == cur
+                                // Selected item is a solid brand-blue chip with white text,
+                                // like the Estimator's .qpe-select-opt.active.
+                                Row(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .heightIn(min = 38.dp)
+                                        .padding(1.dp)
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(
+                                            if (isSelected) MaterialTheme.colorScheme.secondaryContainer
+                                            else Color.Transparent
+                                        )
+                                        .clickable {
+                                            if (!isSelected) onChange(cat)
+                                            onDismiss()
+                                        }
+                                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
                                     Text(
                                         text = cat.format(),
                                         style = MaterialTheme.typography.bodyLarge,
                                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                        color = when {
-                                            isSelected -> MaterialTheme.colorScheme.primary
-                                            else       -> MaterialTheme.colorScheme.onSurface
-                                        }
+                                        color = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer
+                                                else MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.weight(1f)
                                     )
-                                },
-                                trailingIcon = if (isSelected) {
-                                    {
+                                    if (isSelected) {
                                         Icon(
                                             imageVector = Icons.Default.Check,
                                             contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
+                                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
-                                } else null,
-                                onClick = {
-                                    if (!isSelected) onChange(cat)
-                                    expanded = false
                                 }
-                            )
+                            }
+                            if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
                         }
-                        if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
                     }
                 }
             }
