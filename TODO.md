@@ -5,6 +5,7 @@
 - ~snackBar for invalid input~
 - ~System back from settings exits~
 - Show/hide categories
+- Make the category dropdown shadow more visible, especially in dark mode
 - ~Reset sorting to default~
 - ~Apply formatting to entered value (outputTransformation)~
 
