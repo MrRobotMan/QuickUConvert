@@ -17,7 +17,6 @@ Corrected mmH2O to use the standard 4°C water density; water/mercury units now 
 Improved number formatting so values fit as plain numbers more often before switching to scientific notation
 The app now reopens to whichever unit category you were last using instead of always starting on Length
 
-
 [2.7.0]
 Added Specific Gravity to the Density units
 New look to match Quick Project Estimator: fixed blue-and-grey light and dark themes, boxier corners and subtle shadows throughout
