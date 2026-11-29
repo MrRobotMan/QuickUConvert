@@ -21,3 +21,11 @@ local.properties
 fastlane/play-store-key.json
 fastlane/report.xml
 *.aab
+
+# Xcode / iOS
+xcuserdata/
+*.xcuserstate
+ios/QuickUConvert.xcodeproj/project.xcworkspace/xcuserdata/
+DerivedData/
+.swiftpm/
+*.xcresult

@@ -1,0 +1,77 @@
+name: QuickUConvert
+options:
+  bundleIdPrefix: com.quc
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+packages:
+  BigDecimal:
+    url: https://github.com/mgriebling/BigDecimal.git
+    from: 3.0.2
+
+targets:
+  QuickUConvert:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: QuickUConvert
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.quc.app
+        PRODUCT_NAME: QuickUConvert
+        INFOPLIST_FILE: QuickUConvert/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_VERSION: "5"
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        DEVELOPMENT_TEAM: ""
+        CODE_SIGN_STYLE: Automatic
+        TARGETED_DEVICE_FAMILY: "1,2"
+    dependencies:
+      - package: BigDecimal
+        product: BigDecimal
+    info:
+      path: QuickUConvert/Info.plist
+      properties:
+        CFBundleDisplayName: Quick UConvert
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+
+  QuickUConvertTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: QuickUConvertTests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.quc.app.tests
+        SWIFT_VERSION: "5"
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: QuickUConvert
+      - package: BigDecimal
+        product: BigDecimal
+
+schemes:
+  QuickUConvert:
+    build:
+      targets:
+        QuickUConvert: all
+        QuickUConvertTests: [test]
+    test:
+      targets:
+        - QuickUConvertTests
+    run:
+      config: Debug
