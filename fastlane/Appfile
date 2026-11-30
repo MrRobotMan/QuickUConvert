@@ -1,5 +1,26 @@
-# play-store-key.json is gitignored; copy it in locally (see fastlane/Fastfile
-# comments for what it needs to be authorized for) before running any lane.
-json_key_file("fastlane/play-store-key.json")
-# Must match app/build.gradle.kts defaultConfig.applicationId exactly.
-package_name("com.quc.app")
+for_platform :android do
+  # play-store-key.json is gitignored; copy it in locally (see fastlane/Fastfile
+  # comments for what it needs to be authorized for) before running any lane.
+  # Absolute path (relative paths here proved unreliable — see the comment
+  # at the top of Fastfile).
+  json_key_file(File.expand_path("play-store-key.json", __dir__))
+  # Must match app/build.gradle.kts defaultConfig.applicationId exactly.
+  package_name("com.quc.app")
+end
+
+for_platform :ios do
+  # Must match ios/project.yml's PRODUCT_BUNDLE_IDENTIFIER exactly.
+  app_identifier("com.quc.app")
+
+  # apple_id is only needed for the legacy Apple-ID-session flow (e.g.
+  # `produce`'s devcenter calls); the API key below covers everything else.
+  # apple_id("you@example.com")
+  team_id("F7DH3BK76B")
+
+  # Preferred over apple_id/password + 2FA: an App Store Connect API key
+  # (App Store Connect > Users and Access > Integrations > App Store
+  # Connect API > Generate a key with the "App Manager" role). Keep the
+  # downloaded .p8 out of git; fastlane/appstore-api-key.json (gitignored,
+  # like play-store-key.json) should hold key_id/issuer_id/key_filepath,
+  # and Fastfile lanes load it via `app_store_connect_api_key`.
+end

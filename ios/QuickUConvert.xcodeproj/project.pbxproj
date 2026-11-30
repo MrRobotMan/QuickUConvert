@@ -322,7 +322,10 @@
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					EE6DD7DB060EDF57B54B4909 = {
-						DevelopmentTeam = "";
+						DevelopmentTeam = F7DH3BK76B;
+					};
+					FF2FC484426A056FE9692C10 = {
+						DevelopmentTeam = F7DH3BK76B;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -437,6 +440,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = F7DH3BK76B;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -522,7 +527,7 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = F7DH3BK76B;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = QuickUConvert/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -530,7 +535,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 2.7.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.quc.app;
 				PRODUCT_NAME = QuickUConvert;
 				SDKROOT = iphoneos;
@@ -599,6 +604,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = F7DH3BK76B;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -618,10 +625,10 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_IDENTITY = "Apple Distribution";
+				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = F7DH3BK76B;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = QuickUConvert/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -629,9 +636,10 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 2.7.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.quc.app;
 				PRODUCT_NAME = QuickUConvert;
+				PROVISIONING_PROFILE_SPECIFIER = "com.quc.app AppStore";
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5;
 				TARGETED_DEVICE_FAMILY = "1,2";

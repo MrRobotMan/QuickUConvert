@@ -17,8 +17,15 @@ local.properties
 *.jks
 *.keystore
 
-# Fastlane — service account key must never be committed
+# Fastlane — service account/API keys, and personal App Review contact info, must never be committed
 fastlane/play-store-key.json
+fastlane/appstore-api-key.json
+fastlane/review_information.json
+fastlane/AuthKey_*.p8
+*.p8
+*.mobileprovision
+*.cer
+*.p12
 fastlane/report.xml
 *.aab
 

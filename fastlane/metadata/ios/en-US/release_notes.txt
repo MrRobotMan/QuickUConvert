@@ -1,0 +1,1 @@
+First release of Quick UConvert for iOS — convert between 200+ units across 18 categories, with light/dark theme, a custom primary color, and per-category unit show/hide and reordering.

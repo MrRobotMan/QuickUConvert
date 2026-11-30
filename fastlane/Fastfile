@@ -1,5 +1,139 @@
 default_platform(:android)
 
+# Plain-relative paths in this Fastfile are unreliable: fastlane's own cwd
+# while running a *lane body* is this fastlane/ directory, but at least one
+# action (build_app/gym) resolves its own path options relative to
+# something else again (observed: one level above the repo root). Building
+# every path from __dir__ (this file's own location, fixed regardless of
+# any cwd gymnastics) sidesteps the problem for every lane below.
+FASTLANE_DIR = File.expand_path(__dir__)
+REPO_ROOT = File.expand_path("..", FASTLANE_DIR)
+
+platform :ios do
+  fastlane_dir = FASTLANE_DIR
+  repo_root = REPO_ROOT
+  xcode_project = File.join(repo_root, "ios/QuickUConvert.xcodeproj")
+  scheme = "QuickUConvert"
+  api_key_file = File.join(fastlane_dir, "appstore-api-key.json")
+
+  # Loads the App Store Connect API key (gitignored, same pattern as
+  # fastlane/play-store-key.json on the Android side) if present, so lanes
+  # don't prompt for an Apple ID password / 2FA code. Generate one at
+  # appstoreconnect.apple.com > Users and Access > Integrations > App Store
+  # Connect API, with the "App Manager" role, then save it as:
+  #   { "key_id": "...", "issuer_id": "...", "key_filepath": "fastlane/AuthKey_XXXX.p8" }
+  def load_api_key(file)
+    return nil unless File.exist?(file)
+    require "json"
+    json = JSON.parse(File.read(file))
+    app_store_connect_api_key(
+      key_id: json["key_id"],
+      issuer_id: json["issuer_id"],
+      key_filepath: json["key_filepath"]
+    )
+  end
+
+  desc "Fetch/create the App Store distribution signing cert + provisioning profile"
+  lane :provision do
+    load_api_key(api_key_file)
+    # An "Apple Distribution: SodaMoney LLC" cert + private key already
+    # exists in this Mac's keychain (from the account's other app), so
+    # `cert` just confirms/reuses it rather than creating a new one —
+    # Apple caps distribution certs per account.
+    cert(output_path: fastlane_dir)
+    sigh(
+      app_identifier: "com.quc.app",
+      output_path: fastlane_dir,
+      filename: "QuickUConvert_AppStore.mobileprovision"
+    )
+  end
+
+  desc "Build the app (no signing/upload) — sanity check before anything else"
+  lane :build do
+    build_app(
+      project: xcode_project,
+      scheme: scheme,
+      skip_archive: true,
+      skip_codesigning: true,
+      destination: "generic/platform=iOS Simulator",
+      xcodebuild_formatter: "" # raw xcodebuild output; xcpretty isn't on PATH here and isn't needed
+    )
+  end
+
+  desc "Register the com.quc.app Bundle ID (one-time) — the App Store Connect *app* record itself can't be created this way, see below"
+  lane :register_bundle_id do
+    # The Developer Portal's classic bundle-id API needed a legacy Apple ID
+    # session (produce's "No value found for 'username'" error), but the
+    # App Store Connect API's newer BundleId resource supports creating one
+    # with just the API key:
+    load_api_key(api_key_file)
+    require "spaceship"
+    begin
+      Spaceship::ConnectAPI::BundleId.create(name: "Quick UConvert", identifier: "com.quc.app", platform: "IOS")
+      UI.success("Registered Bundle ID com.quc.app")
+    rescue => e
+      UI.important("Bundle ID create failed (likely already exists, which is fine): #{e.message}")
+    end
+  end
+
+  desc "Manual step — Apple's public API can't create the app record itself (verified: 'apps' only allows GET/UPDATE, not CREATE)"
+  lane :register_app do
+    UI.important("Apple's App Store Connect API doesn't allow creating a new app record (only the legacy Apple-ID-session API can, which fastlane's `produce` falls back to and which needs your password/2FA — not something to automate here).")
+    UI.important("One-time manual step, ~2 minutes, at appstoreconnect.apple.com:")
+    UI.important("  My Apps > + > New App > iOS > Bundle ID: com.quc.app (already registered) > Name: Quick UConvert > SKU: com.quc.app")
+    UI.important("Once that exists, `upload_metadata` and `release` work fully via this API key — no Apple ID needed for those.")
+  end
+
+  # Loads fastlane/review_information.json (gitignored — personal contact
+  # info must never be committed), if present.
+  def load_review_info(file)
+    return {} unless File.exist?(file)
+    require "json"
+    JSON.parse(File.read(file)).transform_keys(&:to_sym)
+  end
+
+  desc "Upload App Store metadata + screenshots only (no binary) — safe to re-run any time"
+  lane :upload_metadata do
+    load_api_key(api_key_file)
+    review_info = load_review_info(File.join(fastlane_dir, "review_information.json"))
+    upload_to_app_store(
+      app_identifier: "com.quc.app",
+      metadata_path: File.join(fastlane_dir, "metadata/ios"),
+      screenshots_path: File.join(repo_root, "ios-assets/screenshots"),
+      skip_binary_upload: true,
+      app_review_information: review_info, # required to set on a brand-new app's first version — otherwise deliver crashes ("No data") trying to fetch a review-detail resource that doesn't exist yet
+      submit_for_review: false,
+      run_precheck_before_submit: false, # precheck can't check in-app purchases via an API key (Apple ID-only limitation) — moot anyway since submit_for_review is false and this app has no IAP
+      force: true
+    )
+  end
+
+  desc "Build, sign, and upload a new release to App Store Connect (TestFlight + App Store metadata/screenshots)"
+  lane :release do
+    load_api_key(api_key_file)
+
+    build_app(
+      project: xcode_project,
+      scheme: scheme,
+      configuration: "Release", # pins the Manual signing + distribution identity/profile set in ios/project.yml's Release config
+      export_method: "app-store",
+      xcodebuild_formatter: ""
+      # Signing identity/profile come from ios/project.yml's Release config
+      # (CODE_SIGN_IDENTITY/PROVISIONING_PROFILE_SPECIFIER). If the profile
+      # ever goes stale/missing, regenerate it with `fastlane ios provision`.
+    )
+
+    upload_to_app_store(
+      app_identifier: "com.quc.app",
+      metadata_path: File.join(fastlane_dir, "metadata/ios"),
+      screenshots_path: File.join(repo_root, "ios-assets/screenshots"),
+      submit_for_review: false, # leave false until metadata/screenshots are confirmed
+      automatic_release: false,
+      force: true # skip the interactive HTML-diff confirmation prompt
+    )
+  end
+end
+
 platform :android do
 
   desc "Build and upload a new release to Google Play"
@@ -24,8 +158,8 @@ platform :android do
     # Console UI before this lane works.
     upload_to_play_store(
       track: track,
-      aab: "app/build/outputs/bundle/release/app-release.aab",
-      mapping: "app/build/outputs/mapping/release/mapping.txt",
+      aab: File.join(REPO_ROOT, "app/build/outputs/bundle/release/app-release.aab"),
+      mapping: File.join(REPO_ROOT, "app/build/outputs/mapping/release/mapping.txt"),
       release_status: "completed",
       skip_upload_apk: true,
       skip_upload_metadata: true,
