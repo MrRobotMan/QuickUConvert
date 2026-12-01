@@ -54,6 +54,10 @@ targets:
       path: QuickUConvert/Info.plist
       properties:
         CFBundleDisplayName: Quick UConvert
+        # The app makes no network calls and uses no encryption of its own
+        # (see PRIVACY_POLICY.md) — this skips App Store Connect's export
+        # compliance prompt on every future build upload.
+        ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
