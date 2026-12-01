@@ -11,6 +11,8 @@ REPO_ROOT = File.expand_path("..", FASTLANE_DIR)
 # Must match ios/project.yml's MARKETING_VERSION — kept in lockstep with
 # Android's app/build.gradle.kts versionName.
 APP_VERSION = "2.7.0"
+# Must match ios/project.yml's CURRENT_PROJECT_VERSION.
+BUILD_NUMBER = "1"
 
 platform :ios do
   fastlane_dir = FASTLANE_DIR
@@ -108,6 +110,25 @@ platform :ios do
       app_review_information: review_info, # required to set on a brand-new app's first version — otherwise deliver crashes ("No data") trying to fetch a review-detail resource that doesn't exist yet
       submit_for_review: false,
       run_precheck_before_submit: false, # precheck can't check in-app purchases via an API key (Apple ID-only limitation) — moot anyway since submit_for_review is false and this app has no IAP
+      force: true
+    )
+  end
+
+  desc "Push metadata/review notes (no re-upload of binary/screenshots) and submit the attached build for App Review"
+  lane :submit_for_review do
+    load_api_key(api_key_file)
+    review_info = load_review_info(File.join(fastlane_dir, "review_information.json"))
+    upload_to_app_store(
+      app_identifier: "com.quc.app",
+      app_version: APP_VERSION,
+      build_number: BUILD_NUMBER, # without this, deliver's own build-selection step searches with a blank build number and never finds a match — polls "Waiting for the build to show up in the build list" forever
+      metadata_path: File.join(fastlane_dir, "metadata/ios"),
+      skip_screenshots: true, # already uploaded
+      skip_binary_upload: true, # already uploaded + attached via `select_build`
+      app_review_information: review_info,
+      submit_for_review: true,
+      automatic_release: false, # review approval won't auto-release; a manual "Release" click (or a later automatic_release: true run) is still needed
+      run_precheck_before_submit: false, # precheck can't check in-app purchases via an API key (Apple ID-only limitation) — moot anyway, this app has no IAP
       force: true
     )
   end

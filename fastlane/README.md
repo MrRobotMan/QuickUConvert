@@ -55,6 +55,22 @@ Manual step — Apple's public API can't create the app record itself (verified:
 
 Upload App Store metadata + screenshots only (no binary) — safe to re-run any time
 
+### ios submit_for_review
+
+```sh
+[bundle exec] fastlane ios submit_for_review
+```
+
+Push metadata/review notes (no re-upload of binary/screenshots) and submit the attached build for App Review
+
+### ios select_build
+
+```sh
+[bundle exec] fastlane ios select_build
+```
+
+Attach the latest processed build to the current App Store edit version (needed for the icon/build to show on the main App Store Connect page — TestFlight shows any processed build regardless, but the App Store version page only shows one that's explicitly attached). Polls until processing finishes, up to ~20 min
+
 ### ios release
 
 ```sh
