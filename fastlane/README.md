@@ -78,19 +78,6 @@ Build and upload a new release to Google Play
 
 ----
 
-
-## ios_test
-
-### ios_test build_only
-
-```sh
-[bundle exec] fastlane ios_test build_only
-```
-
-
-
-----
-
 This README.md is auto-generated and will be re-generated every time [_fastlane_](https://fastlane.tools) is run.
 
 More information about _fastlane_ can be found on [fastlane.tools](https://fastlane.tools).

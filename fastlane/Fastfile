@@ -8,6 +8,9 @@ default_platform(:android)
 # any cwd gymnastics) sidesteps the problem for every lane below.
 FASTLANE_DIR = File.expand_path(__dir__)
 REPO_ROOT = File.expand_path("..", FASTLANE_DIR)
+# Must match ios/project.yml's MARKETING_VERSION — kept in lockstep with
+# Android's app/build.gradle.kts versionName.
+APP_VERSION = "2.7.0"
 
 platform :ios do
   fastlane_dir = FASTLANE_DIR
@@ -98,6 +101,7 @@ platform :ios do
     review_info = load_review_info(File.join(fastlane_dir, "review_information.json"))
     upload_to_app_store(
       app_identifier: "com.quc.app",
+      app_version: APP_VERSION, # the app record defaults its first version to "1.0" on creation — without this, deliver keeps editing that instead of 2.7.0
       metadata_path: File.join(fastlane_dir, "metadata/ios"),
       screenshots_path: File.join(repo_root, "ios-assets/screenshots"),
       skip_binary_upload: true,
@@ -125,10 +129,12 @@ platform :ios do
 
     upload_to_app_store(
       app_identifier: "com.quc.app",
+      app_version: APP_VERSION,
       metadata_path: File.join(fastlane_dir, "metadata/ios"),
       screenshots_path: File.join(repo_root, "ios-assets/screenshots"),
       submit_for_review: false, # leave false until metadata/screenshots are confirmed
       automatic_release: false,
+      run_precheck_before_submit: false, # same API-key/IAP limitation as upload_metadata's lane — see that comment
       force: true # skip the interactive HTML-diff confirmation prompt
     )
   end

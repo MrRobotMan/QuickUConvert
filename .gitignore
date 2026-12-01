@@ -36,3 +36,5 @@ ios/QuickUConvert.xcodeproj/project.xcworkspace/xcuserdata/
 DerivedData/
 .swiftpm/
 *.xcresult
+*.ipa
+*.dSYM.zip
