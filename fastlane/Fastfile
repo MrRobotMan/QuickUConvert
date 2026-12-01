@@ -112,6 +112,28 @@ platform :ios do
     )
   end
 
+  desc "Attach the latest processed build to the current App Store edit version (needed for the icon/build to show on the main App Store Connect page — TestFlight shows any processed build regardless, but the App Store version page only shows one that's explicitly attached). Polls until processing finishes, up to ~20 min"
+  lane :select_build do
+    load_api_key(api_key_file)
+    require "spaceship"
+
+    app = Spaceship::ConnectAPI::App.find("com.quc.app")
+    version = Spaceship::ConnectAPI.get_app_store_versions(app_id: app.id).to_models.find { |v| v.version_string == APP_VERSION }
+    UI.user_error!("No App Store version #{APP_VERSION} found") unless version
+
+    build = nil
+    40.times do
+      build = Spaceship::ConnectAPI::Build.all(app_id: app.id).find { |b| b.processing_state == "VALID" }
+      break if build
+      UI.message("Waiting for build to finish processing...")
+      sleep(30)
+    end
+    UI.user_error!("No processed (VALID) build found after waiting") unless build
+
+    version.select_build(build_id: build.id)
+    UI.success("Attached build #{build.version} to App Store version #{version.version_string}")
+  end
+
   desc "Build, sign, and upload a new release to App Store Connect (TestFlight + App Store metadata/screenshots)"
   lane :release do
     load_api_key(api_key_file)
@@ -137,6 +159,8 @@ platform :ios do
       run_precheck_before_submit: false, # same API-key/IAP limitation as upload_metadata's lane — see that comment
       force: true # skip the interactive HTML-diff confirmation prompt
     )
+
+    UI.important("Binary uploaded — once Apple finishes processing it (a few minutes to ~1hr), run `fastlane ios select_build` to attach it to this App Store version. Without that step, the icon/build show up in TestFlight but not on the main App Store Connect page.")
   end
 end
 
